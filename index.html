@@ -11,122 +11,72 @@
       --pink-2: #ff2e7e;
       --text: #fff5fa;
     }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
-      width: 100%;
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
+      width: 100%; height: 100%;
+      background: var(--bg); color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
     }
-
-    /* Экран с кнопкой */
     .gate {
-      position: fixed;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      background: radial-gradient(circle at 50% 45%, rgba(255, 46, 126, 0.14), transparent 60%), var(--bg);
-      z-index: 10;
-      transition: opacity 0.55s ease, visibility 0.55s ease;
+      position: fixed; inset: 0;
+      display: grid; place-items: center;
+      background: radial-gradient(circle at 50% 45%, rgba(255, 46, 126, 0.16), transparent 60%), var(--bg);
+      z-index: 50;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
     }
-
-    .gate.hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-
+    .gate.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
     .btn {
       cursor: pointer;
-      border: 1px solid rgba(255, 160, 205, 0.45);
+      border: 1px solid rgba(255, 160, 205, 0.5);
       border-radius: 18px;
       padding: 18px 34px;
       font-size: clamp(16px, 2.5vw, 22px);
       font-weight: 600;
-      letter-spacing: 0.02em;
       color: #fff;
       background: linear-gradient(135deg, var(--pink-1), var(--pink-2));
-      box-shadow: 0 0 36px rgba(255, 46, 126, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 0 36px rgba(255, 46, 126, 0.45);
     }
-
-    .btn:hover {
-      transform: translateY(-2px) scale(1.02);
-      box-shadow: 0 0 52px rgba(255, 46, 126, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-    }
-
-    .btn:active {
-      transform: scale(0.98);
-    }
-
-    /* Сцена с цветком */
     .stage {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 10;
     }
-
     pre#ascii {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-      font-size: clamp(6px, 1.35vw, 12px);
-      line-height: 0.92;
-      letter-spacing: 0.04em;
-      white-space: pre;
-      user-select: none;
-      filter: drop-shadow(0 0 14px rgba(255, 65, 145, 0.28));
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: clamp(6px, 1.3vw, 12px);
+      line-height: 0.92; letter-spacing: 0.04em;
+      white-space: pre; user-select: none;
     }
-
     .controls {
-      position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 10px;
-      opacity: 0;
-      transition: opacity 0.6s ease 0.3s;
-      z-index: 5;
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      display: none; gap: 10px; z-index: 60;
     }
-
-    .controls.visible {
-      opacity: 1;
-    }
-
+    .controls.visible { display: flex; }
     .chip {
       cursor: pointer;
-      background: rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.08);
       color: #ffd6e8;
-      border: 1px solid rgba(255, 150, 195, 0.25);
-      border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 13px;
-      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 150, 195, 0.3);
+      border-radius: 999px; padding: 8px 14px; font-size: 13px;
     }
-
-    .chip:hover {
-      background: rgba(255, 70, 150, 0.18);
+    #err {
+      position: fixed; top: 12px; left: 12px; right: 12px;
+      color: #ff9ab8; font-size: 12px; z-index: 100; display: none;
     }
   </style>
 </head>
 <body>
+  <div id="err"></div>
+
   <div class="gate" id="gate">
-    <button class="btn" id="openBtn" type="button">Нажми чтобы увидеть красоту</button>
+    <button class="btn" id="openBtn" type="button" onclick="window.__openBloom && window.__openBloom()">
+      Нажми чтобы увидеть красоту
+    </button>
   </div>
 
   <main class="stage">
-    <pre id="ascii" aria-label="3D ASCII цветок"></pre>
+    <pre id="ascii"></pre>
   </main>
 
   <div class="controls" id="controls">
@@ -135,39 +85,189 @@
   </div>
 
   <script>
-    const WORD = "я*для*тебя*";
-    const asciiEl = document.getElementById("ascii");
-    const gateEl = document.getElementById("gate");
-    const openBtn = document.getElementById("openBtn");
-    const controlsEl = document.getElementById("controls");
-    const replayBtn = document.getElementById("replayBtn");
-    const pauseBtn = document.getElementById("pauseBtn");
+    (function () {
+      const WORD = "я*для*тебя*";
+      const asciiEl = document.getElementById("ascii");
+      const gateEl = document.getElementById("gate");
+      const controlsEl = document.getElementById("controls");
+      const replayBtn = document.getElementById("replayBtn");
+      const pauseBtn = document.getElementById("pauseBtn");
+      const errEl = document.getElementById("err");
 
-    let running = false;
-    let paused = false;
-    let startTime = 0;
-    let pausedAccum = 0;
-    let pauseStart = 0;
+      let running = false;
+      let paused = false;
+      let rafId = 0;
+      let startTime = 0;
+      let pausedAccum = 0;
+      let pauseStart = 0;
 
-    function dot(a, b) {
-      return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    }
+      function showErr(msg) {
+        errEl.style.display = "block";
+        errEl.textContent = "Ошибка: " + msg;
+      }
 
-    function normalize(v) {
-      const len = Math.hypot(v[0], v[1], v[2]) || 1;
-      return [v[0] / len, v[1] / len, v[2] / len];
-    }
+      window.addEventListener("error", (e) => showErr(e.message || "скрипт не запустился"));
 
-    function rotY(v, a) {
-      const c = Math.cos(a), s = Math.sin(a);
-      return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c];
-    }
+      function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+      function normalize(v) {
+        const len = Math.hypot(v[0], v[1], v[2]) || 1;
+        return [v[0] / len, v[1] / len, v[2] / len];
+      }
+      function rotY(v, a) {
+        const c = Math.cos(a), s = Math.sin(a);
+        return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c];
+      }
+      function rotX(v, a) {
+        const c = Math.cos(a), s = Math.sin(a);
+        return [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c];
+      }
+      function shade(normal) {
+        const l = normalize([-0.45, -0.70, 0.55]);
+        const diffuse = Math.max(0.0, dot(normal, l));
+        const rim = Math.pow(1 - Math.abs(normal[1]), 2) * 0.35;
+        return Math.min(1.35, 0.14 + 0.78 * diffuse + rim);
+      }
+      function petalPoint(layer, petalIdx, u, v, bloom) {
+        const petalsInLayer = layer === 0 ? 5 : layer === 1 ? 7 : 9;
+        const baseAngle = (petalIdx / petalsInLayer) * Math.PI * 2 + layer * 0.55;
+        const layerDelay = layer * 0.16;
+        const localBloom = Math.max(0, Math.min(1, (bloom - layerDelay) / (1 - layerDelay)));
+        const eased = 1 - Math.pow(1 - localBloom, 3);
 
-    function rotX(v, a) {
-      const c = Math.cos(a), s = Math.sin(a);
-      return [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c];
-    }
+        const openAngle = (0.22 + layer * 0.24) + eased * (0.65 + layer * 0.38);
+        const length = (0.65 + layer * 0.42) * (0.25 + 0.75 * eased);
+        const width = (0.42 + layer * 0.16) * (0.35 + 0.65 * eased);
 
-    // Идея освещения как в bloom.py: diffuse + rim
-    function shade(normal, light = [-0.45, -0.70, 0.55]) {
-      const l
+        const cup = Math.sin(u * Math.PI) * (1 - v * v * 0.55);
+        const r = u * length;
+        const xLocal = v * width * Math.sin(u * Math.PI * 0.85);
+        const yLocal = Math.cos(openAngle) * r + cup * 0.22 * eased;
+        const zLocal = Math.sin(openAngle) * r - v * v * 0.18;
+
+        const c = Math.cos(baseAngle), s = Math.sin(baseAngle);
+        const x = xLocal * c + zLocal * s;
+        const z = -xLocal * s + zLocal * c;
+        const y = yLocal - (2 - layer) * 0.22;
+
+        const n = normalize([x * 0.8 + s * 0.4, 0.55 + cup * 0.4, z * 0.8 + c * 0.4]);
+        return { p: [x, y, z], n };
+      }
+
+      function render(now) {
+        if (!running) return;
+        try {
+          if (!paused) {
+            const elapsed = (now - startTime - pausedAccum) / 1000;
+            const bloomBase = Math.min(1, elapsed / 3.2);
+            const breath = Math.sin(elapsed * 1.6) * 0.04;
+            const bloom = bloomBase + (bloomBase >= 1 ? breath : 0);
+            const yaw = elapsed * 0.55;
+            const pitch = -0.58 + Math.sin(elapsed * 0.5) * 0.08;
+
+            const W = Math.max(48, Math.min(110, Math.floor(window.innerWidth / 8.5)));
+            const H = Math.max(28, Math.min(58, Math.floor(window.innerHeight / 14)));
+
+            const zbuf = new Float32Array(W * H).fill(1e9);
+            const chars = new Array(W * H).fill(" ");
+            const lightMap = new Float32Array(W * H).fill(0);
+
+            const fov = 3.2;
+            const scale = Math.min(W, H * 1.15) * 0.27;
+
+            for (const layer of [0, 1, 2]) {
+              const petalsCount = layer === 0 ? 5 : layer === 1 ? 7 : 9;
+              for (let i = 0; i < petalsCount; i++) {
+                for (let ui = 0; ui <= 12; ui++) {
+                  const u = ui / 12;
+                  for (let vi = -6; vi <= 6; vi++) {
+                    const v = vi / 6;
+                    const { p, n } = petalPoint(layer, i, u, v, bloom);
+                    let pr = rotX(rotY(p, yaw), pitch);
+                    let nr = rotX(rotY(n, yaw), pitch);
+                    const z = pr[2] + 4.4;
+                    if (z <= 0.4) continue;
+
+                    const invZ = fov / z;
+                    const sx = Math.round(W * 0.5 + pr[0] * scale * invZ);
+                    const sy = Math.round(H * 0.52 - pr[1] * scale * invZ * 0.92);
+                    if (sx < 0 || sx >= W || sy < 0 || sy >= H) continue;
+
+                    const idx = sy * W + sx;
+                    if (z < zbuf[idx]) {
+                      zbuf[idx] = z;
+                      const lum = shade(nr);
+                      lightMap[idx] = lum;
+                      const chIdx = (sx + sy * 3 + Math.floor(elapsed * 2)) % WORD.length;
+                      chars[idx] = lum < 0.22 ? "·" : WORD[chIdx];
+                    }
+                  }
+                }
+              }
+            }
+
+            const lines = [];
+            for (let y = 0; y < H; y++) {
+              let row = "";
+              let cur = "";
+              for (let x = 0; x < W; x++) {
+                const idx = y * W + x;
+                const ch = chars[idx];
+                if (ch === " ") {
+                  if (cur) { row += "</span>"; cur = ""; }
+                  row += " ";
+                  continue;
+                }
+                const l = lightMap[idx];
+                const r = Math.min(255, Math.round(140 + l * 115));
+                const g = Math.min(255, Math.round(24 + l * 145));
+                const b = Math.min(255, Math.round(78 + l * 140));
+                const col = `rgb(${r},${g},${b})`;
+                if (col !== cur) {
+                  if (cur) row += "</span>";
+                  row += `<span style="color:${col}">`;
+                  cur = col;
+                }
+                row += ch;
+              }
+              if (cur) row += "</span>";
+              lines.push(row);
+            }
+            asciiEl.innerHTML = lines.join("\n");
+          }
+        } catch (err) {
+          showErr(err.message || String(err));
+        }
+        rafId = requestAnimationFrame(render);
+      }
+
+      function startBloom() {
+        cancelAnimationFrame(rafId);
+        startTime = performance.now();
+        pausedAccum = 0;
+        paused = false;
+        pauseBtn.textContent = "⏸ Пауза";
+        running = true;
+        rafId = requestAnimationFrame(render);
+      }
+
+      window.__openBloom = function () {
+        gateEl.classList.add("hidden");
+        controlsEl.classList.add("visible");
+        startBloom();
+      };
+
+      replayBtn.addEventListener("click", startBloom);
+      pauseBtn.addEventListener("click", () => {
+        paused = !paused;
+        if (paused) {
+          pauseStart = performance.now();
+          pauseBtn.textContent = "▶ Продолжить";
+        } else {
+          pausedAccum += performance.now() - pauseStart;
+          pauseBtn.textContent = "⏸ Пауза";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
