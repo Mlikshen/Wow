@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>bloom.py — 3D ASCII Bloom</title>
+  <style>
+    :root {
+      --bg: #050507;
+      --pink-1: #ff5ca8;
+      --pink-2: #ff2e7e;
+      --text: #fff5fa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Экран с кнопкой */
+    .gate {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 50% 45%, rgba(255, 46, 126, 0.14), transparent 60%), var(--bg);
+      z-index: 10;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+
+    .gate.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .btn {
+      cursor: pointer;
+      border: 1px solid rgba(255, 160, 205, 0.45);
+      border-radius: 18px;
+      padding: 18px 34px;
+      font-size: clamp(16px, 2.5vw, 22px);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #fff;
+      background: linear-gradient(135deg, var(--pink-1), var(--pink-2));
+      box-shadow: 0 0 36px rgba(255, 46, 126, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 0 52px rgba(255, 46, 126, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Сцена с цветком */
+    .stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    pre#ascii {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: clamp(6px, 1.35vw, 12px);
+      line-height: 0.92;
+      letter-spacing: 0.04em;
+      white-space: pre;
+      user-select: none;
+      filter: drop-shadow(0 0 14px rgba(255, 65, 145, 0.28));
+    }
+
+    .controls {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      opacity: 0;
+      transition: opacity 0.6s ease 0.3s;
+      z-index: 5;
+    }
+
+    .controls.visible {
+      opacity: 1;
+    }
+
+    .chip {
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffd6e8;
+      border: 1px solid rgba(255, 150, 195, 0.25);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      backdrop-filter: blur(8px);
+    }
+
+    .chip:hover {
+      background: rgba(255, 70, 150, 0.18);
+    }
+  </style>
+</head>
+<body>
+  <div class="gate" id="gate">
+    <button class="btn" id="openBtn" type="button">Нажми чтобы увидеть красоту</button>
+  </div>
+
+  <main class="stage">
+    <pre id="ascii" aria-label="3D ASCII цветок"></pre>
+  </main>
+
+  <div class="controls" id="controls">
+    <button class="chip" id="replayBtn" type="button">↻ Распустить заново</button>
+    <button class="chip" id="pauseBtn" type="button">⏸ Пауза</button>
+  </div>
+
+  <script>
+    const WORD = "я*для*тебя*";
+    const asciiEl = document.getElementById("ascii");
+    const gateEl = document.getElementById("gate");
+    const openBtn = document.getElementById("openBtn");
+    const controlsEl = document.getElementById("controls");
+    const replayBtn = document.getElementById("replayBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+
+    let running = false;
+    let paused = false;
+    let startTime = 0;
+    let pausedAccum = 0;
+    let pauseStart = 0;
+
+    function dot(a, b) {
+      return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    }
+
+    function normalize(v) {
+      const len = Math.hypot(v[0], v[1], v[2]) || 1;
+      return [v[0] / len, v[1] / len, v[2] / len];
+    }
+
+    function rotY(v, a) {
+      const c = Math.cos(a), s = Math.sin(a);
+      return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c];
+    }
+
+    function rotX(v, a) {
+      const c = Math.cos(a), s = Math.sin(a);
+      return [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c];
+    }
+
+    // Идея освещения как в bloom.py: diffuse + rim
+    function shade(normal, light = [-0.45, -0.70, 0.55]) {
+      const l
